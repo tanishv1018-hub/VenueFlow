@@ -1,4 +1,4 @@
-﻿# VenueFlow
+# VenueFlow
 
 VenueFlow is a MERN application for colleges, clubs, and small organizations to book shared venues, register attendees, and verify tickets at the door. It starts with an empty database. Dashboards show counts calculated from the events and registrations users create.
 
@@ -39,13 +39,34 @@ The Windows browser E2E run captured these screens using records created during 
 
 ![Organizer event view displaying a successful ticket check-in](docs/screenshots/verified-check-in.png)
 
-[Sign-in](docs/screenshots/sign-in.png) Â· [Registration](docs/screenshots/create-account.png) Â· [Mobile sign-in](docs/screenshots/mobile-sign-in.png) Â· [Venues](docs/screenshots/venues.png) Â· [Event creation](docs/screenshots/create-event.png)
+[Sign-in](docs/screenshots/sign-in.png) · [Registration](docs/screenshots/create-account.png) · [Mobile sign-in](docs/screenshots/mobile-sign-in.png) · [Venues](docs/screenshots/venues.png) · [Event creation](docs/screenshots/create-event.png)
 
 ## Architecture
 
 - **Client.** React, Vite, React Router, CSS, and Lucide. The browser generates QR tickets with `qrcode.react` and decodes uploaded images with `jsQR`.
 - **API.** Express validates requests and enforces role and event ownership. Authentication uses signed JWTs and scrypt password hashing.
 - **Data.** MongoDB and Mongoose store users, venues, and events with embedded registrations. A unique index protects published venue slots from concurrent double-booking. Conditional updates prevent duplicate registrations, overselling, and repeat check-ins.
+
+### System Architecture
+
+![System Architecture](docs/diagrams/architecture.png)
+
+### Technical Flowchart
+
+![Technical Flowchart](docs/diagrams/technical-flowchart.png)
+
+<details>
+<summary>View application workflow and decision flowchart</summary>
+
+### Application Workflow
+
+![Application Workflow](docs/diagrams/workflow.png)
+
+### Decision Flowchart
+
+![Decision Flowchart](docs/diagrams/flowchart.png)
+
+</details>
 
 ## Verification and Code0
 
@@ -59,4 +80,5 @@ Code0 was used for the Mongoose deprecation fix and regression testing, architec
 - Venues support creation and viewing. Changing a booked event's time, venue, or capacity requires cancellation and recreation.
 - Organizers can self-register, and sessions are tab-scoped. Check-in uses image upload or manual entry. Each ticket is a shareable, single-use credential.
 - Dashboard counts update on load or refresh. Email delivery, notifications, and payments are outside the current scope.
+
 
