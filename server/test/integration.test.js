@@ -93,7 +93,9 @@ test('concurrent last-seat registrations, duplicate prevention and private ticke
   const organizerView=await api.get('/api/events/'+id+'/attendees').set(auth(organizer));
   assert.equal(organizerView.body.attendees.length,1);
   assert.ok(!JSON.stringify(organizerView.body).includes(token));
-  assert.equal((await api.delete('/api/events/'+id+'/registration').set(auth(winner))).status,200);
+  const withdrawn=await api.delete('/api/events/'+id+'/registration').set(auth(winner));
+  assert.equal(withdrawn.status,200);
+  assert.equal(withdrawn.body.event.myRegistration,null);
   const accepted=await api.post('/api/events/'+id+'/register').set(auth(loser));
   assert.equal(accepted.status,201);
   assert.notEqual(accepted.body.event.myRegistration.token,token);
@@ -126,7 +128,9 @@ test('metadata update and cancelled-event visibility', async () => {
   assert.equal(edited.status,200);
   assert.equal(edited.body.event.name,'Updated name');
   assert.equal((await api.patch('/api/events/'+id).set(auth(otherOrganizer)).send({name:'Stolen',category:'Meetup'})).status,403);
-  assert.equal((await api.post('/api/events/'+id+'/cancel').set(auth(organizer))).status,200);
+  const cancelled=await api.post('/api/events/'+id+'/cancel').set(auth(organizer));
+  assert.equal(cancelled.status,200);
+  assert.equal(cancelled.body.event.status,'cancelled');
   assert.equal((await api.get('/api/events/'+id).set(auth(attendeeB))).status,404);
   assert.equal((await api.post('/api/events/'+id+'/register').set(auth(attendeeA))).status,409);
 });

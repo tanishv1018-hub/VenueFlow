@@ -67,7 +67,7 @@ eventsRouter.patch('/:id', organizer, async (req, res) => {
   const metadata = eventMetadata(req.body ?? {});
   const updated = await withVenue(Event.findOneAndUpdate({
     _id: id, owner: req.user.id, status: 'published', startsAt: { $gt: new Date() }
-  }, { $set: metadata }, { new: true, runValidators: true }));
+  }, { $set: metadata }, { returnDocument: 'after', runValidators: true }));
   requireCondition(updated, 409, 'Only upcoming active events can be edited.', 'EVENT_CLOSED');
   res.json({ event: eventView(updated, req.user) });
 });
@@ -79,7 +79,7 @@ eventsRouter.post('/:id/cancel', organizer, async (req, res) => {
   const updated = await withVenue(Event.findOneAndUpdate({
     _id: id, owner: req.user.id, status: 'published', startsAt: { $gt: new Date() },
     registrations: { $not: { $elemMatch: { checkedInAt: { $ne: null } } } }
-  }, { $set: { status: 'cancelled' } }, { new: true }));
+  }, { $set: { status: 'cancelled' } }, { returnDocument: 'after' }));
   requireCondition(updated, 409, 'Cannot cancel a started, cancelled or checked-in event.', 'EVENT_CLOSED');
   res.json({ event: eventView(updated, req.user) });
 });
@@ -96,7 +96,7 @@ eventsRouter.post('/:id/register', attendee, async (req, res) => {
     _id: id, status: 'published', startsAt: { $gt: now },
     'registrations.userId': { $ne: req.user.id },
     $expr: { $lt: [{ $size: '$registrations' }, '$capacity'] }
-  }, { $push: { registrations: registration } }, { new: true, runValidators: true }));
+  }, { $push: { registrations: registration } }, { returnDocument: 'after', runValidators: true }));
   if (!updated) {
     const event = await findEvent(id);
     if (event.registrations.some(r => String(r.userId) === req.user.id)) throw new HttpError(409, 'You already have a ticket.', 'ALREADY_REGISTERED');
@@ -111,7 +111,7 @@ eventsRouter.delete('/:id/registration', attendee, async (req, res) => {
   const updated = await withVenue(Event.findOneAndUpdate({
     _id: id, status: 'published', startsAt: { $gt: new Date() },
     registrations: { $elemMatch: { userId: req.user.id, checkedInAt: null } }
-  }, { $pull: { registrations: { userId: req.user.id } } }, { new: true }));
+  }, { $pull: { registrations: { userId: req.user.id } } }, { returnDocument: 'after' }));
   if (!updated) {
     await findEvent(id);
     throw new HttpError(409, 'No cancellable registration found. Checked-in or closed tickets cannot be withdrawn.', 'REGISTRATION_CLOSED');
@@ -134,7 +134,7 @@ eventsRouter.post('/:id/check-in', organizer, async (req, res) => {
   const updated = await withVenue(Event.findOneAndUpdate({
     _id: id, owner: req.user.id, status: 'published', endsAt: { $gt: now },
     registrations: { $elemMatch: { token, checkedInAt: null } }
-  }, { $set: { 'registrations.$.checkedInAt': now } }, { new: true }));
+  }, { $set: { 'registrations.$.checkedInAt': now } }, { returnDocument: 'after' }));
   if (!updated) {
     const latest = await findEvent(id);
     if (latest.status !== 'published' || latest.endsAt <= now) throw new HttpError(409, 'This event is closed.', 'EVENT_CLOSED');
