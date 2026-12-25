@@ -62,6 +62,7 @@ test('real browser workflow: organizer publishes event, attendee registers, QR i
   await p.screenshot({path:output+'create-event.png'});
   await p.getByRole('button',{name:'Publish event'}).click();
   await p.getByRole('heading',{name:'Engineering Workshop',exact:true}).waitFor();
+  await p.waitForURL(/\/events\/[a-f0-9]{24}$/i);
   const eventUrl=p.url();
 
   const attendee=await account('Demo Attendee','attendee');
