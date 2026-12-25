@@ -14,7 +14,7 @@ export default function Dashboard({user}){
   const total=active.reduce((sum,e)=>sum+e.registeredCount,0);
   const checked=active.reduce((sum,e)=>sum+e.checkedInCount,0);
   return <>
-    <Heading eyebrow="OVERVIEW" title={'Good to see you, '+user.name.split(' ')[0]+'.'} subtitle="Manage your events, venues and registrations from one place.">
+    <Heading className="workspace-hero" title={'Good to see you, '+user.name.split(' ')[0]+'.'} subtitle="Manage your events, venues and registrations.">
       <button className="button secondary" onClick={()=>setRefresh(n=>n+1)}><RefreshCw size={16}/> Refresh</button><Link to="/events/new" className="button primary"><Plus size={18}/> Create event</Link>
     </Heading>
     <Notice message={eventsLoad.error||venuesLoad.error}/>
@@ -26,12 +26,12 @@ export default function Dashboard({user}){
         <Metric label="Shared venues" value={venuesLoad.data?.venues.length??0} detail="Available to schedule" icon={Building2} tone="orange"/>
       </div>
       <section className="section">
-        <div className="section-heading"><div><h2>Your upcoming events</h2><p>Keep track of the events you are organizing.</p></div><Link className="text-link" to="/my-events">All events <ArrowRight size={16}/></Link></div>
+        <div className="section-heading"><h2>Your upcoming events</h2><Link className="text-link" to="/my-events">All events <ArrowRight size={16}/></Link></div>
         {upcoming.length? <div className="event-grid">{upcoming.slice(0,3).map(event=><EventCard key={event.id} event={event}/>)}</div>:<div className="panel"><Empty title="Your next event starts here" body="Add a venue and schedule your first event to get started." action="Create an event" to="/events/new" icon={CalendarPlus}/></div>}
       </section>
       <section className="section">
         <div className="section-heading"><div><h2>Event overview</h2><p>Registrations and attendance across your events.</p></div></div>
-        <div className="panel table-panel">{events.length?<div className="table-scroll"><table><thead><tr><th>Event</th><th>Schedule</th><th>Registrations</th><th>Checked in</th><th>Status</th></tr></thead><tbody>{events.map(event=><tr key={event.id}><td><Link className="table-event-link" to={'/events/'+event.id}>{event.name}</Link><small className="table-sub"><MapPin size={12}/>{event.venue.name}</small></td><td>{dateFormat(event.startsAt)}<small className="table-sub"><Clock3 size={12}/>{timeRange(event)}</small></td><td>{event.registeredCount} / {event.capacity}</td><td>{event.checkedInCount}</td><td><Status event={event}/></td></tr>)}</tbody></table></div>:<Empty icon={CalendarDays} title="No events yet" body="Your event activity will appear here as soon as you create one."/>}</div>
+        <div className="panel table-panel">{events.length?<div className="table-scroll" tabIndex={0} role="region" aria-label="Event overview table"><table><thead><tr><th scope="col">Event</th><th scope="col">Schedule</th><th scope="col">Registrations</th><th scope="col">Checked in</th><th scope="col">Status</th></tr></thead><tbody>{events.map(event=><tr key={event.id}><td><Link className="table-event-link" to={'/events/'+event.id}>{event.name}</Link><small className="table-sub"><MapPin size={12}/>{event.venue.name}</small></td><td>{dateFormat(event.startsAt)}<small className="table-sub"><Clock3 size={12}/>{timeRange(event)}</small></td><td>{event.registeredCount} / {event.capacity}</td><td>{event.checkedInCount}</td><td><Status event={event}/></td></tr>)}</tbody></table></div>:<Empty icon={CalendarDays} title="No events yet" body="Your event activity will appear here as soon as you create one."/>}</div>
       </section>
     </>}
   </>;

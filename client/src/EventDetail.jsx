@@ -24,12 +24,22 @@ function TicketPanel({event,onWithdraw,busy}){
     catch { setCopied(false);window.prompt('Copy your ticket code:',registration.token); }
   }
   return <section className="panel ticket-panel">
-    <div className="ticket-header"><div className="ticket-icon"><Ticket size={23}/></div><div><h2>Your ticket</h2><p>{event.name}</p></div></div>
-    {registration.checkedInAt?<Notice type="success" message={'Checked in at '+timeFormat(registration.checkedInAt)+' on '+dateFormat(registration.checkedInAt)+'.'}/>:!valid?<Notice message="This ticket is no longer valid."/>:<Notice type="success" message="Registration confirmed. Present this QR at check-in."/>}
-    <div className="qr-wrap"><QRCodeCanvas ref={qrRef} value={registration.token} size={190} marginSize={4} level="M" aria-label="Unique ticket QR code"/></div>
-    <div className="ticket-code"><span>Ticket code</span><code>{registration.token}</code><button className="icon-button" aria-label="Copy ticket code" onClick={copy}>{copied?<CheckCircle2 size={18}/>:<Copy size={18}/>}</button></div>
-    <Button className="full" variant="secondary" onClick={download}><Download size={17}/> Download QR ticket</Button>
-    {canWithdraw&&<Button className="full" variant="ghost-danger" busy={busy} onClick={onWithdraw}>Cancel registration</Button>}
+    <div className="ticket-details">
+      <div className="ticket-header">
+        <div className="ticket-icon"><Ticket size={23} aria-hidden="true"/></div>
+        <div><h2>Your ticket</h2><p>{event.name}</p></div>
+      </div>
+      <p className="ticket-event-meta"><CalendarDays size={16} aria-hidden="true"/>{dateFormat(event.startsAt)} · {timeRange(event)}</p>
+      <p className="ticket-event-meta"><MapPin size={16} aria-hidden="true"/>{event.venue.name}</p>
+      {registration.checkedInAt?<Notice type="success" message={'Checked in at '+timeFormat(registration.checkedInAt)+' on '+dateFormat(registration.checkedInAt)+'.'}/>:!valid?<Notice message="This ticket is no longer valid."/>:<Notice type="success" message="Registration confirmed. Present this QR at check-in."/>}
+    </div>
+    <div className="ticket-perforation" aria-hidden="true"/>
+    <div className="ticket-stub">
+      <div className="qr-wrap"><QRCodeCanvas ref={qrRef} value={registration.token} size={190} marginSize={4} level="M" aria-label="Unique ticket QR code"/></div>
+      <div className="ticket-code"><span>Ticket code</span><code>{registration.token}</code><button type="button" className="icon-button" aria-label={copied?'Ticket code copied':'Copy ticket code'} onClick={copy}>{copied?<CheckCircle2 size={18}/>:<Copy size={18}/>}</button></div>
+      <Button className="full" variant="secondary" onClick={download}><Download size={17}/> Download QR ticket</Button>
+      {canWithdraw&&<Button className="full" variant="ghost-danger" busy={busy} onClick={onWithdraw}>Cancel registration</Button>}
+    </div>
   </section>;
 }
 
@@ -69,16 +79,17 @@ function CheckIn({event,onUpdate}){
   }
   return <section className="panel checkin-panel">
     <div className="sub-heading"><span className="metric-icon green"><ScanLine size={23}/></span><div><h2>Ticket check-in</h2><p>Verify a ticket for this event.</p></div></div>
-    {active?<form onSubmit={submit} className="form-stack"><input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" onChange={scan} className="visually-hidden" aria-label="Upload a QR ticket image"/>
-      <button type="button" className="upload-qr" disabled={busy} onClick={()=>fileRef.current.click()}><div className="upload-icon"><Upload size={23}/></div><strong>Upload ticket QR image</strong><small>PNG, JPG or WebP · max 8 MB</small></button>
+    {active?<form onSubmit={submit} className="form-stack"><input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" onChange={scan} className="visually-hidden" tabIndex={-1} aria-label="Upload a QR ticket image"/>
+      <button type="button" className="upload-qr" disabled={busy} onClick={()=>fileRef.current.click()}><span className="upload-icon"><Upload size={23} aria-hidden="true"/></span><strong>Upload ticket QR image</strong><small>PNG, JPG or WebP · max 8 MB</small></button>
       <Field label="Or enter ticket code"><input value={code} onChange={e=>setCode(e.target.value)} placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" required maxLength={64} autoComplete="off"/></Field>
-      <Notice message={error}/><Notice type="success" message={success}/><Button type="submit" busy={busy} disabled={!code.trim()} className="full"><TicketCheck size={18}/> Verify & check in</Button>
+      <Button type="submit" busy={busy} disabled={!code.trim()} className="full"><TicketCheck size={18}/> Verify & check in</Button>
+      <Notice message={error}/><Notice type="success" message={success}/>
     </form>:<Notice message="Check-in is closed for this event."/>}
   </section>;
 }
 function AttendeeList({eventId,refresh}){
   const {data,error,loading}=useLoad('/events/'+eventId+'/attendees',refresh);
-  return <section className="section attendees-section"><div className="section-heading"><div><h2>Attendees</h2><p>Registration and verified check-in records.</p></div></div><div className="panel table-panel"><Notice message={error}/>{loading?<Loading/>:data?.attendees.length?<div className="table-scroll"><table><thead><tr><th>Attendee</th><th>Registered</th><th>Check-in status</th></tr></thead><tbody>{data.attendees.map(a=><tr key={a.id}><td><div className="table-person"><span className="avatar mini">{a.name[0].toUpperCase()}</span><div><strong>{a.name}</strong><small className="table-sub">{a.email}</small></div></div></td><td>{dateFormat(a.registeredAt)}<small className="table-sub">{timeFormat(a.registeredAt)}</small></td><td>{a.checkedInAt?<span className="status upcoming"><span/>Checked in · {timeFormat(a.checkedInAt)}</span>:<span className="status pending"><span/>Not checked in</span>}</td></tr>)}</tbody></table></div>:<Empty icon={Users} title="No registrations yet" body="Attendees will appear here as they register for the event."/>}</div></section>;
+  return <section className="section attendees-section"><div className="section-heading"><div><h2>Attendees</h2><p>Registration and verified check-in records.</p></div></div><div className="panel table-panel"><Notice message={error}/>{loading?<Loading/>:data?.attendees.length?<div className="table-scroll" tabIndex={0} role="region" aria-label="Attendee records"><table><thead><tr><th>Attendee</th><th>Registered</th><th>Check-in status</th></tr></thead><tbody>{data.attendees.map(a=><tr key={a.id}><td><div className="table-person"><span className="avatar mini">{a.name[0].toUpperCase()}</span><div><strong>{a.name}</strong><small className="table-sub">{a.email}</small></div></div></td><td>{dateFormat(a.registeredAt)}<small className="table-sub">{timeFormat(a.registeredAt)}</small></td><td>{a.checkedInAt?<span className="status upcoming"><span/>Checked in · {timeFormat(a.checkedInAt)}</span>:<span className="status pending"><span/>Not checked in</span>}</td></tr>)}</tbody></table></div>:!error&&<Empty icon={Users} title="No registrations yet" body="Attendees will appear here as they register for the event."/>}</div></section>;
 }
 function EditEvent({event,onSaved,onClose}){
   const [form,setForm]=useState({name:event.name,category:event.category,description:event.description});
@@ -112,18 +123,19 @@ export default function EventDetail({user}){
   const owner=event.isOwner&&user.role==='organizer';
   const open=event.status==='published'&&new Date(event.startsAt)>new Date();
   return <><Link className="back-link" to={owner?'/my-events':user.role==='attendee'?'/':'/explore'}><ArrowLeft size={16}/> Back to events</Link>
-    <Heading eyebrow={event.category.toUpperCase()} title={event.name} subtitle={event.venue.name+' · '+dateFormat(event.startsAt)}>
+    <Heading className="workspace-hero event-hero" eyebrow={event.category} title={event.name} subtitle={event.venue.name+' · '+dateFormat(event.startsAt)}>
       <Status event={event}/><Button variant="secondary" onClick={reload}><RefreshCw size={16}/> Refresh</Button>{owner&&open&&<Button variant="secondary" onClick={()=>setEdit(true)}><Pencil size={16}/> Edit</Button>}
     </Heading>
     <Notice message={actionError}/><Notice type="success" message={success}/>
     {owner&&<div className="metrics-grid three"><Metric label="Registered" value={event.registeredCount} detail={'Capacity: '+event.capacity+' seats'} icon={Users}/><Metric label="Checked in" value={event.checkedInCount} detail="Verified tickets" icon={TicketCheck} tone="green"/><Metric label="Remaining seats" value={event.capacity-event.registeredCount} detail="Available for registration" icon={Ticket} tone="violet"/></div>}
-    <div className="detail-layout"><div className="detail-main"><section className="panel event-info">
+    <div className="detail-layout"><section className="panel event-info">
       <h2>About this event</h2><p className="event-description">{event.description||'No description has been provided.'}</p>
       <div className="event-information"><div><span className="metric-icon blue"><CalendarDays size={20}/></span><span><small>Date</small><strong>{dateFormat(event.startsAt)}</strong></span></div><div><span className="metric-icon violet"><Clock3 size={20}/></span><span><small>Time</small><strong>{timeRange(event)}</strong></span></div><div><span className="metric-icon green"><MapPin size={20}/></span><span><small>Venue</small><strong>{event.venue.name}</strong><small>{event.venue.location}</small></span></div><div><span className="metric-icon orange"><Users size={20}/></span><span><small>Capacity</small><strong>{event.capacity} attendees</strong></span></div></div>
       <Progress count={event.registeredCount} capacity={event.capacity}/>
       {owner&&open&&!event.checkedInCount&&<div className="event-danger-zone"><button className="text-button danger-text" onClick={()=>setConfirm('event')}><XCircle size={16}/> Cancel event</button><small>Releases the booked venue slots and invalidates tickets.</small></div>}
-    </section>{owner&&<AttendeeList eventId={id} refresh={attendeeRefresh}/>}</div>
+    </section>
     <aside>{owner?<CheckIn event={event} onUpdate={updateCheckIn}/>:user.role==='attendee'&&event.myRegistration?<TicketPanel event={event} busy={busy} onWithdraw={()=>setConfirm('registration')}/>:<section className="panel register-panel"><span className="metric-icon blue"><Ticket size={23}/></span><h2>Reserve your spot</h2><p className="muted">{user.role==='organizer'?'Sign in as an attendee to register.':!open?'Registration is closed.':event.registeredCount>=event.capacity?'All seats have been reserved.':'Register to receive a unique digital ticket.'}</p><div className="remaining"><strong>{event.capacity-event.registeredCount}</strong><span>seats remaining</span></div>{user.role==='attendee'&&<Button className="full" disabled={!open||event.registeredCount>=event.capacity} busy={busy} onClick={()=>action('/register','POST','Registration confirmed. Your ticket is ready.')}>Register for event <Ticket size={18}/></Button>}</section>}</aside></div>
+    {owner&&<AttendeeList eventId={id} refresh={attendeeRefresh}/>}
     {edit&&<EditEvent event={event} onClose={()=>setEdit(false)} onSaved={()=>{setEdit(false);setSuccess('Event details updated.');reload();}}/>}
     {confirm&&<Modal title={confirm==='event'?'Cancel this event?':'Cancel your registration?'} onClose={()=>!busy&&setConfirm(null)}><div className="confirm-body"><AlertCircle size={28}/><p>{confirm==='event'?'The reservation will be released and all issued tickets will become invalid.':'Your ticket will become invalid and the seat will be released.'}</p></div><div className="form-actions"><Button variant="secondary" onClick={()=>setConfirm(null)} disabled={busy}>Keep {confirm==='event'?'event':'ticket'}</Button><Button variant="danger" busy={busy} onClick={()=>confirm==='event'?action('/cancel','POST','Event cancelled. Venue slots released.'):action('/registration','DELETE','Registration cancelled.')}>Confirm cancellation</Button></div></Modal>}
   </>;
