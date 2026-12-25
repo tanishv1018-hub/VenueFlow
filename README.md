@@ -1,4 +1,4 @@
-# VenueFlow
+﻿# VenueFlow
 
 VenueFlow is a MERN application for colleges, clubs, and small organizations to book shared venues, register attendees, and verify tickets at the door. It starts with an empty database. Dashboards show counts calculated from the events and registrations users create.
 
@@ -39,7 +39,7 @@ The Windows browser E2E run captured these screens using records created during 
 
 ![Organizer event view displaying a successful ticket check-in](docs/screenshots/verified-check-in.png)
 
-[Sign-in](docs/screenshots/sign-in.png) · [Registration](docs/screenshots/create-account.png) · [Mobile sign-in](docs/screenshots/mobile-sign-in.png) · [Venues](docs/screenshots/venues.png) · [Event creation](docs/screenshots/create-event.png)
+[Sign-in](docs/screenshots/sign-in.png) Â· [Registration](docs/screenshots/create-account.png) Â· [Mobile sign-in](docs/screenshots/mobile-sign-in.png) Â· [Venues](docs/screenshots/venues.png) Â· [Event creation](docs/screenshots/create-event.png)
 
 ## Architecture
 
@@ -60,4 +60,3 @@ Code0 was used for the Mongoose deprecation fix and regression testing, architec
 - Organizers can self-register, and sessions are tab-scoped. Check-in uses image upload or manual entry. Each ticket is a shareable, single-use credential.
 - Dashboard counts update on load or refresh. Email delivery, notifications, and payments are outside the current scope.
 
-[Assessment submission checklist](docs/SUBMISSION.md)
