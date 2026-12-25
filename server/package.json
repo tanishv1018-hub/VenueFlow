@@ -1,0 +1,27 @@
+{
+  "name": "@venueflow/server",
+  "version": "1.0.0",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "node --watch src/index.js",
+    "start": "node src/index.js",
+    "test": "node --test test/unit.test.js test/http.test.js",
+    "test:integration": "node --test test/integration.test.js",
+    "demo": "node src/demo.js",
+    "test:ui": "node --test test/ui.test.js",
+    "test:e2e": "node --test test/e2e.test.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.6.1",
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.1.0",
+    "helmet": "^8.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "mongoose": "^9.13.6"
+  },
+  "devDependencies": {
+    "mongodb-memory-server": "^12.1.0",
+    "supertest": "^7.1.4"
+  }
+}

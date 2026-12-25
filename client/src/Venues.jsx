@@ -1,0 +1,40 @@
+import { useState } from 'react';
+import { Building2, CalendarDays, MapPin, Users, Plus, RefreshCw } from 'lucide-react';
+import { api } from './api';
+import { Heading, Notice, Loading, Empty, Field, Button, Modal, useLoad } from './components';
+import { dateFormat, timeRange } from './format';
+
+export function VenueForm({ onCreated, onClose }) {
+  const [form,setForm]=useState({name:'',location:'',capacity:'',description:''});
+  const [error,setError]=useState(''),[busy,setBusy]=useState(false);
+  const update=e=>setForm(f=>({...f,[e.target.name]:e.target.value}));
+  async function submit(e){
+    e.preventDefault();setError('');setBusy(true);
+    try { const {venue}=await api('/venues',{method:'POST',body:{...form,capacity:Number(form.capacity)}});onCreated(venue); }
+    catch(e){setError(e.message);}finally{setBusy(false);}
+  }
+  return <form className="form-stack" onSubmit={submit}>
+    <Field label="Venue name"><input name="name" required minLength={2} maxLength={100} value={form.name} onChange={update} placeholder="e.g. Seminar Hall"/></Field>
+    <Field label="Location"><input name="location" required minLength={2} maxLength={160} value={form.location} onChange={update} placeholder="e.g. Main building, 2nd floor"/></Field>
+    <Field label="Maximum capacity"><input type="number" name="capacity" min="1" max="500" required value={form.capacity} onChange={update} placeholder="50"/></Field>
+    <Field label="Description (optional)"><textarea name="description" rows={3} maxLength={500} value={form.description} onChange={update} placeholder="Facilities and useful details"/></Field>
+    <Notice message={error}/>
+    <div className="form-actions"><Button type="button" variant="secondary" onClick={onClose}>Cancel</Button><Button type="submit" busy={busy}>Add venue</Button></div>
+  </form>;
+}
+function Schedule({venue,onClose}){
+  const {data,error,loading}=useLoad('/venues/'+venue.id+'/schedule');
+  return <Modal title={venue.name+' schedule'} onClose={onClose}><p className="muted">All upcoming reservations for this venue.</p><Notice message={error}/>{loading?<Loading/>:data?.schedule.length?<div className="schedule-list">{data.schedule.map(e=><div key={e.id}><CalendarDays size={19}/><span><strong>{e.name}</strong><small>{dateFormat(e.startsAt)} · {timeRange(e)}</small></span></div>)}</div>:<Empty icon={CalendarDays} title="No upcoming reservations" body="This venue is available for new events."/>}</Modal>;
+}
+export default function Venues(){
+  const [refresh,setRefresh]=useState(0),[create,setCreate]=useState(false),[selected,setSelected]=useState(null);
+  const {data,error,loading}=useLoad('/venues',refresh);
+  const venues=data?.venues??[];
+  return <><Heading eyebrow="RESOURCES" title="Venues" subtitle="Manage shared spaces and view their reservation schedules.">
+      <button className="button secondary" onClick={()=>setRefresh(n=>n+1)}><RefreshCw size={16}/> Refresh</button><Button onClick={()=>setCreate(true)}><Plus size={17}/> Add venue</Button></Heading>
+    <Notice message={error}/>
+    {loading?<Loading/>:venues.length?<div className="venue-grid">{venues.map(v=><article className="venue-card" key={v.id}><div className="venue-top"><span className="venue-icon"><Building2 size={25}/></span><span className="capacity-chip"><Users size={15}/>{v.capacity} seats</span></div><h3>{v.name}</h3><div className="event-meta"><MapPin size={15}/>{v.location}</div>{v.description&&<p className="venue-description">{v.description}</p>}<button className="button secondary full" onClick={()=>setSelected(v)}><CalendarDays size={17}/> View schedule</button></article>)}</div>:<div className="panel"><Empty icon={Building2} title="Add your first venue" body="Venues are shared resources that organizers can reserve for their events."/><div className="center-button"><Button onClick={()=>setCreate(true)}><Plus size={17}/> Add venue</Button></div></div>}
+    {create&&<Modal title="Add a venue" onClose={()=>setCreate(false)}><VenueForm onClose={()=>setCreate(false)} onCreated={()=>{setCreate(false);setRefresh(n=>n+1);}}/></Modal>}
+    {selected&&<Schedule venue={selected} onClose={()=>setSelected(null)}/>}
+  </>;
+}
